@@ -39,8 +39,11 @@ TWILIO_TASK_CHANNEL = os.getenv("TWILIO_TASK_CHANNEL", "voice").strip()
 
 DATABASE_URL = (os.getenv("DATABASE_URL", "") or "").strip()
 
+# Forzar el driver psycopg2: SQLAlchemy 2.1 cambió el default de "postgresql://" a psycopg (v3).
 if DATABASE_URL.startswith("postgres://"):
-    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql://", 1)
+    DATABASE_URL = DATABASE_URL.replace("postgres://", "postgresql+psycopg2://", 1)
+elif DATABASE_URL.startswith("postgresql://"):
+    DATABASE_URL = DATABASE_URL.replace("postgresql://", "postgresql+psycopg2://", 1)
 
 if not DATABASE_URL:
     DATABASE_URL = "sqlite:///local.db"

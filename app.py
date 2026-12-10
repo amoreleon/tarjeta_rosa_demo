@@ -53,6 +53,9 @@ app.secret_key = os.getenv("FLASK_SECRET", "change-me")
 
 app.config["SQLALCHEMY_DATABASE_URI"] = DATABASE_URL
 app.config["SQLALCHEMY_TRACK_MODIFICATIONS"] = False
+# Render Postgres cierra conexiones inactivas; sin esto, el primer INSERT
+# después de horas sin uso falla con "SSL connection has been closed unexpectedly".
+app.config["SQLALCHEMY_ENGINE_OPTIONS"] = {"pool_pre_ping": True, "pool_recycle": 280}
 
 db = SQLAlchemy(app)
 
@@ -320,6 +323,7 @@ def _launch_calls_background(app_ctx, campaign_id, flow_sid, from_number, to_num
                 ))
                 db.session.commit()
             except Exception as e:
+                db.session.rollback()
                 print(f"[background] error to={to}: {e}", flush=True)
             time.sleep(sleep_between)
         print(f"[background] campaign={campaign_id} finished total={len(to_numbers)}", flush=True)
@@ -479,6 +483,7 @@ def _create_flex_tasks_background(app_ctx, campaign_id, to_numbers):
                 db.session.commit()
                 created += 1
             except Exception as e:
+                db.session.rollback()
                 print(f"[flex-tasks] error to={to}: {e}", flush=True)
                 errors += 1
             time.sleep(0.1)  # 10 tasks/seg
